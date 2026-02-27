@@ -29,59 +29,74 @@ void setup()
   bombaRiego.init(RELE_1, &nivel);
 }
 
-void loop() {
+void loop()
+{
   WiFiClient client = webServer.getClient();
-  if (!client) return;
+  if (!client)
+    return;
 
   String request = webServer.readRequest(client);
 
   // ************* Pagina principal **************************
-  if (request.indexOf("GET / ") >= 0) {
-    webServer.showPage(client, 
-      buildMainPage(
-        sensorDHT22.leer(), 
-        nivel.nivelAlto(), 
-        String(bombaRiego.getTiempoMinutos()), 
-        horaRiegoConfig)
-      );
+  if (request.indexOf("GET / ") >= 0)
+  {
+    webServer.showPage(client,
+                       buildMainPage(
+                           sensorDHT22.leer(),
+                           nivel.nivelAlto(),
+                           bombaRiego.getTiempo(),
+                           horaRiegoConfig));
   }
 
   // ************* Mostrar configuracion del riego **************************
-  if (request.indexOf("GET " + GET_CONFIG) >= 0) {
+  if (request.indexOf("GET " + GET_CONFIG) >= 0)
+  {
     webServer.showPage(
-      client,
-      buildRiegoConfigPage(
-        String(bombaRiego.getTiempoMinutos()),
-        horaRiegoConfig
-      )
-    );
+        client,
+        buildRiegoConfigPage(
+            bombaRiego.getTiempo(),
+            horaRiegoConfig));
   }
 
   // ************* Modificar configuracion del riego **************************
-  if (request.indexOf("GET " + SET_CONFIG) >= 0) {
+  if (request.indexOf("GET " + SET_CONFIG) >= 0)
+  {
     Serial.println("Modificamos los valores de la configuracion");
+
+    // --- Recuperar minutos ---
     String minutosStr = webServer.getParam(request, "minutos");
-    if (minutosStr.length() > 0) {
-      // Recuperamos los datos del tiempo, pero este esta en minutos
-      bombaRiego.setTiempo(minutosStr.toInt() * 60000);
-    }
+    int minutos = minutosStr.toInt();
 
+    // --- Recuperar segundos ---
+    String segundosStr = webServer.getParam(request, "segundos");
+    int segundos = segundosStr.toInt();
+
+    // Convertir a microsegundos
+    long totalMicrosegundos = (long)(minutos * 60 + segundos) * 1000000L;
+
+    // Guardar en la bomba
+    bombaRiego.setTiempo(totalMicrosegundos);
+
+    // --- Recuperar hora ---
     String horaStr = webServer.getParam(request, "hora");
-    if (horaStr.length() > 0) {
-        horaRiegoConfig = webServer.urlDecode(horaStr);
+    if (horaStr.length() > 0)
+    {
+      horaRiegoConfig = webServer.urlDecode(horaStr);
     }
 
-    Serial.println("Minutos recibidos: " + String(bombaRiego.getTiempoMinutos()));
+    Serial.println("Tiempo recibido (us): " + String(bombaRiego.getTiempo()));
     Serial.println("Hora recibida: " + horaRiegoConfig);
 
-    webServer.redirectToRoot(client); 
+    webServer.redirectToRoot(client);
   }
 
   // ************* Modo manual de riego **************************
-  if (request.indexOf("GET " + GET_MANUAL) >= 0) {
-    webServer.showPage(client, buildRiegoManualPage(String(bombaRiego.getTiempoMinutos())));
+  if (request.indexOf("GET " + GET_MANUAL) >= 0)
+  {
+    webServer.showPage(client, buildRiegoManualPage(String(bombaRiego.getTiempo())));
   }
-  if (request.indexOf("GET " + SET_MANUAL) >= 0) {
+  if (request.indexOf("GET " + SET_MANUAL) >= 0)
+  {
     Serial.println("Iniciamos el riego manual");
     bombaRiego.riegoAutomatico();
     webServer.redirectToRoot(client);
@@ -89,6 +104,8 @@ void loop() {
 
   // ************* Riego programado **************************
   // bombaRiego.riegoAutomatico();
+  // TODO esto falta por implementar!!!!!!
+  // TODO el apagado falta por implementar!!!!
 
   delay(10);
 }
