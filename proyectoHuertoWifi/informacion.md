@@ -1,7 +1,8 @@
-# Proyecto Huerto
+# Proyecto Huerto Wifi
 
 Se esta implementando la funcionalidad de un huerto, en el que cada cierto tiempo se activa una bomba de agua y esta riega.</br>
 Ademas como extra se usara un componente para poder saber la temperatura y humedad hambiente.
+Todo ello se podra ir controlando por medio del movil.
 
 ## Componentes usados
 - **Modulo NodeMCU**: el controlador encargado de todo.
